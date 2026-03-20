@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Master | Gois Barber SaaS</title>
+    <title>Painel Master | {nome_barbearia} SaaS</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config={theme:{extend:{colors:{brand:{dark:'#0f172a',darker:'#020617',gold:'#D4AF37',darkGold:'#AA8C2C',light:'#f8fafc'}},fontFamily:{sans:['Inter','sans-serif'],serif:['Playfair Display','serif']}}}}</script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
@@ -166,9 +166,9 @@
             </div>
             <form id="form-nova-barbearia" class="space-y-4">
                 <div class="space-y-2"><label class="text-sm text-gray-400">Nome da Barbearia</label>
-                    <input type="text" id="nova-barbearia-nome" required placeholder="Ex: Gois Barber" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm"></div>
+                    <input type="text" id="nova-barbearia-nome" required placeholder="Ex: {nome_barbearia}" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm"></div>
                 <div class="space-y-2"><label class="text-sm text-gray-400">Slug (URL)</label>
-                    <input type="text" id="nova-barbearia-slug" required placeholder="ex: gois-barber" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm font-mono"></div>
+                    <input type="text" id="nova-barbearia-slug" required placeholder="ex: {nome_barbearia}" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm font-mono"></div>
                 <div class="space-y-2"><label class="text-sm text-gray-400">Plano</label>
                     <select id="nova-barbearia-plano" required class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm">
                         <option value="" disabled selected>Selecione o plano...</option>

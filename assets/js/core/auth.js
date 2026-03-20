@@ -80,7 +80,30 @@ function setLoadingBtn(btn, loading, originalHTML) {
 
 // ─── Init utilitários globais ─────────────────────────────────────────────────
 
+function replaceBarberName() {
+    const nome = localStorage.getItem('barbearia_publica_nome') || 'Barbearia';
+    
+    // Substitui no título da página
+    if (document.title.includes('Gois Barber')) {
+        document.title = document.title.replace('Gois Barber', nome);
+    } else if (document.title.includes('{nome_barbearia}')) {
+        document.title = document.title.replace('{nome_barbearia}', nome);
+    }
+
+    // Substitui em todos os nós de texto do body
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while(node = walk.nextNode()) {
+        if (node.textContent.includes('{nome_barbearia}')) {
+            node.textContent = node.textContent.replace(/{nome_barbearia}/g, nome);
+        }
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    // Substitui nomes dinâmicos
+    replaceBarberName();
+
     document.querySelectorAll('.input-phone').forEach(input => {
         input.addEventListener('input', () => applyPhoneMask(input));
     });
