@@ -1,73 +1,168 @@
 <!DOCTYPE html>
 <html lang="pt-br">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gois Barber - Premium Experience</title>
-    <!-- Tailwind -->
+    <title>Gois Barber</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            dark: '#0f172a',
-                            darker: '#020617',
-                            gold: '#D4AF37',
-                            darkGold: '#AA8C2C',
-                            light: '#f8fafc'
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        serif: ['Playfair Display', 'serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <script>tailwind.config={theme:{extend:{colors:{brand:{dark:'#0f172a',darker:'#020617',gold:'#D4AF37',darkGold:'#AA8C2C',light:'#f8fafc'}},fontFamily:{sans:['Inter','sans-serif'],serif:['Playfair Display','serif']}}}}</script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="assets/css/styles.css">
 </head>
-
 <body class="bg-brand-darker text-brand-light min-h-screen font-sans antialiased relative overflow-x-hidden">
-    <!-- Background Elements -->
+
     <div class="fixed inset-0 z-0 opacity-20 pointer-events-none">
         <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-gold rounded-full mix-blend-screen filter blur-[150px] opacity-20 transform translate-x-1/2 -translate-y-1/2"></div>
         <div class="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-900 rounded-full mix-blend-screen filter blur-[150px] opacity-20 transform -translate-x-1/3 translate-y-1/3"></div>
     </div>
 
-    <main class="relative z-10 container mx-auto px-4 min-h-screen flex flex-col items-center justify-center py-12">
-        
-        <div class="text-center mb-12 animate-[fadeUpIn_0.8s_ease-out_forwards]">
-            <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-brand-dark border border-brand-gold/30 mb-8 shadow-[0_0_40px_rgba(212,175,55,0.2)]">
-                <i class="fa-solid fa-scissors text-5xl text-brand-gold"></i>
+    <!-- Estado: carregando -->
+    <div id="state-loading" class="relative z-10 min-h-screen flex items-center justify-center">
+        <div class="text-center">
+            <i class="fa-solid fa-circle-notch fa-spin text-brand-gold text-3xl mb-4"></i>
+            <p class="text-gray-400 text-sm">Carregando...</p>
+        </div>
+    </div>
+
+    <!-- Estado: barbearia encontrada -->
+    <main id="state-found" class="hidden relative z-10 container mx-auto px-4 min-h-screen flex flex-col items-center justify-center py-12">
+
+        <div class="text-center mb-10 md:mb-12 animate-[fadeUpIn_0.8s_ease-out_forwards] px-2">
+            <div class="inline-flex items-center justify-center w-16 h-16 md:w-24 md:h-24 rounded-full bg-brand-dark border border-brand-gold/30 mb-6 md:mb-8 shadow-[0_0_40px_rgba(212,175,55,0.2)]">
+                <i class="fa-solid fa-scissors text-3xl md:text-5xl text-brand-gold"></i>
             </div>
-            <h1 class="font-serif text-5xl md:text-6xl font-bold mb-4 text-white">Gois Barber</h1>
-            <p class="text-xl text-gray-400 font-light tracking-wide max-w-lg mx-auto">A experiência premium definitiva de barbearia. Estilo, conforto e exclusividade.</p>
+            <h1 id="nome-barbearia" class="font-serif text-4xl sm:text-5xl md:text-6xl font-bold mb-3 text-white">Barbearia</h1>
+            <p class="text-base md:text-lg text-gray-400 font-light tracking-wide max-w-lg mx-auto mb-4">
+                A experiência premium definitiva. Estilo, conforto e exclusividade.
+            </p>
+            <!-- Info da barbearia -->
+            <div class="flex flex-wrap items-center justify-center gap-4 text-sm text-gray-500 mt-2">
+                <span id="info-endereco" class="hidden items-center gap-1.5">
+                    <i class="fa-solid fa-location-dot text-brand-gold/70 text-xs"></i>
+                    <span id="texto-endereco"></span>
+                </span>
+                <span id="info-contato" class="hidden items-center gap-1.5">
+                    <i class="fa-solid fa-phone text-brand-gold/70 text-xs"></i>
+                    <span id="texto-contato"></span>
+                </span>
+                <span id="info-horario" class="hidden items-center gap-1.5">
+                    <i class="fa-regular fa-clock text-brand-gold/70 text-xs"></i>
+                    <span id="texto-horario"></span>
+                </span>
+            </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-6 animate-[fadeUpIn_1s_ease-out_forwards]">
-            <a href="login.html" class="px-8 py-4 bg-brand-dark border border-brand-gold/50 text-brand-gold font-semibold rounded-xl hover:bg-brand-gold/10 hover:shadow-[0_0_20px_rgba(212,175,55,0.2)] transition-all flex items-center justify-center gap-3 w-64">
+        <div class="index-buttons flex flex-col sm:flex-row gap-4 md:gap-6 w-full sm:w-auto animate-[fadeUpIn_1s_ease-out_forwards] px-4 sm:px-0">
+            <a id="btn-login" href="#"
+                class="px-6 md:px-8 py-4 bg-brand-gold text-brand-darker font-bold rounded-xl hover:bg-brand-darkGold shadow-[0_0_20px_rgba(212,175,55,0.3)] hover:shadow-[0_0_30px_rgba(212,175,55,0.5)] transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 w-full sm:w-64 text-sm md:text-base">
                 <i class="fa-regular fa-user"></i>
-                Fazer Login
+                Entrar e agendar
             </a>
-            
-            <a href="agendamento.html" class="px-8 py-4 bg-brand-gold text-brand-darker font-bold rounded-xl hover:bg-brand-darkGold shadow-[0_0_20px_rgba(212,175,55,0.3)] hover:shadow-[0_0_30px_rgba(212,175,55,0.5)] transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 w-64">
-                <i class="fa-regular fa-calendar-check"></i>
-                Agendar Agora
+            <a id="btn-cadastro" href="#"
+                class="px-6 md:px-8 py-4 bg-brand-dark border border-brand-gold/50 text-brand-gold font-semibold rounded-xl hover:bg-brand-gold/10 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 w-full sm:w-64 text-sm md:text-base">
+                <i class="fa-regular fa-pen-to-square"></i>
+                Criar conta
             </a>
-        </div>
-        
-        <div class="mt-12 text-gray-500 text-sm animate-[fadeUpIn_1.2s_ease-out_forwards]">
-            Ainda não tem conta? <a href="cadastro.html" class="text-brand-gold hover:text-white transition-colors border-b border-brand-gold/30">Cadastre-se</a>
         </div>
 
     </main>
 
-    <script src="script.js"></script>
+    <!-- Estado: barbearia não encontrada ou sem parâmetro -->
+    <div id="state-not-found" class="hidden relative z-10 min-h-screen flex items-center justify-center px-4">
+        <div class="text-center max-w-md">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-brand-dark border border-gray-800 mb-6">
+                <i class="fa-solid fa-scissors text-3xl text-gray-600"></i>
+            </div>
+            <h1 class="font-serif text-3xl font-bold mb-3 text-white">Gois Barber</h1>
+            <p class="text-gray-500 mb-2">Plataforma de agendamento para barbearias.</p>
+            <p class="text-gray-600 text-sm">Acesse o link fornecido pela sua barbearia para agendar.</p>
+            <!-- Link para admin/master -->
+            <div class="mt-8 pt-6 border-t border-gray-800/50">
+                <a href="pages/auth/login.html" class="text-xs text-gray-600 hover:text-brand-gold transition-colors">
+                    <i class="fa-solid fa-lock mr-1"></i>Acesso administrativo
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/core/api.js"></script>
+    <script src="assets/js/core/toast.js"></script>
+    <script src="assets/js/core/auth.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const params      = new URLSearchParams(window.location.search);
+        const barbeariaId = params.get('b') || params.get('barbearia_id');
+        const slug        = params.get('slug');
+
+        const show = id => {
+            ['state-loading','state-found','state-not-found'].forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        // Se já está logado, redireciona para o painel correto
+        if (localStorage.getItem('token')) {
+            if (localStorage.getItem('is_master') === 'true') {
+                window.location.href = 'pages/master/painel_master.html'; return;
+            }
+            if (localStorage.getItem('is_admin') === 'true') {
+                const plano = localStorage.getItem('plano') || 'basic';
+                window.location.href = 'pages/admin/painel_' + plano + '.html'; return;
+            }
+            window.location.href = 'pages/cliente/agendamento.html'; return;
+        }
+
+        // Sem parâmetro — mostra tela genérica com link de admin
+        if (!barbeariaId && !slug) {
+            show('state-not-found');
+            return;
+        }
+
+        // Busca info da barbearia
+        try {
+            const qs   = barbeariaId ? `barbearia_id=${barbeariaId}` : `slug=${slug}`;
+            const info = await apiFetch(`/barbearia/info?${qs}`);
+
+            if (!info || !info.ativo) {
+                show('state-not-found');
+                return;
+            }
+
+            // Salva barbearia no localStorage para o cadastro/login usar
+            localStorage.setItem('barbearia_publica_id',   info.id);
+            localStorage.setItem('barbearia_publica_nome', info.nome);
+            localStorage.setItem('barbearia_publica_slug', info.slug);
+
+            // Atualiza título da página
+            document.title = info.nome + ' — Agendamento';
+
+            // Preenche UI
+            document.getElementById('nome-barbearia').textContent = info.nome;
+
+            if (info.endereco) {
+                document.getElementById('texto-endereco').textContent = info.endereco;
+                document.getElementById('info-endereco').classList.replace('hidden', 'flex');
+            }
+            if (info.contato) {
+                document.getElementById('texto-contato').textContent = info.contato;
+                document.getElementById('info-contato').classList.replace('hidden', 'flex');
+            }
+            if (info.horario_inicio && info.horario_final) {
+                document.getElementById('texto-horario').textContent = info.horario_inicio + ' – ' + info.horario_final;
+                document.getElementById('info-horario').classList.replace('hidden', 'flex');
+            }
+
+            // Botões com ID/slug da barbearia
+            document.getElementById('btn-login').href    = 'pages/auth/login.html?barbearia=' + info.id;
+            document.getElementById('btn-cadastro').href = 'pages/auth/cadastro.html?barbearia=' + info.id;
+
+            show('state-found');
+        } catch (err) {
+            show('state-not-found');
+        }
+    });
+    </script>
 </body>
 </html>

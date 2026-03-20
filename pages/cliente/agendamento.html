@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendamento - Gois Barber</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={theme:{extend:{colors:{brand:{dark:'#0f172a',darker:'#020617',gold:'#D4AF37',darkGold:'#AA8C2C',light:'#f8fafc'}},fontFamily:{sans:['Inter','sans-serif'],serif:['Playfair Display','serif']}}}}</script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../../assets/css/styles.css">
+</head>
+<body class="bg-brand-darker text-brand-light min-h-screen font-sans antialiased relative overflow-x-hidden">
+
+    <div class="fixed inset-0 z-0 opacity-20 pointer-events-none">
+        <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-gold rounded-full mix-blend-screen filter blur-[150px] opacity-20 transform translate-x-1/2 -translate-y-1/2"></div>
+        <div class="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-900 rounded-full mix-blend-screen filter blur-[150px] opacity-20 transform -translate-x-1/3 translate-y-1/3"></div>
+    </div>
+
+    <main class="relative z-10 container mx-auto px-4 min-h-screen py-8 md:py-12">
+        <section class="w-full max-w-5xl mx-auto schedule-container animate-[fadeUpIn_0.5s_ease-out_forwards]">
+
+            <!-- Header -->
+            <header class="schedule-header mb-8 pb-5 border-b border-gray-800">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <a href="../../index.html" class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-brand-dark border border-brand-gold/30 flex items-center justify-center hover:bg-brand-gold/10 transition-colors flex-shrink-0">
+                            <i class="fa-solid fa-scissors text-base md:text-xl text-brand-gold"></i>
+                        </a>
+                        <div>
+                            <h2 data-user-name class="font-serif text-xl md:text-2xl font-bold page-title">Olá!</h2>
+                            <p class="text-xs md:text-sm text-gray-400">Agende seu próximo horário</p>
+                        </div>
+                    </div>
+                    <button data-logout="../../index.html"
+                        class="btn-logout text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-brand-dark/50 flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span class="btn-logout-text text-sm">Sair</span>
+                    </button>
+                </div>
+
+                <!-- Info da barbearia -->
+                <div class="mt-4 flex flex-wrap gap-4">
+                    <div id="barbearia-nome" class="text-brand-gold font-serif font-bold text-lg"></div>
+                    <div class="hidden flex items-center gap-1.5 text-xs text-gray-400">
+                        <i class="fa-solid fa-location-dot text-brand-gold/70"></i>
+                        <span id="barbearia-endereco"></span>
+                    </div>
+                    <div class="hidden flex items-center gap-1.5 text-xs text-gray-400">
+                        <i class="fa-solid fa-phone text-brand-gold/70"></i>
+                        <span id="barbearia-contato"></span>
+                    </div>
+                    <div class="hidden flex items-center gap-1.5 text-xs text-gray-400">
+                        <i class="fa-regular fa-clock text-brand-gold/70"></i>
+                        <span id="barbearia-horario"></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Form -->
+            <div class="schedule-form-wrapper">
+                <form id="form-schedule" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+                    <div class="lg:col-span-8 space-y-8">
+                        <!-- Serviços -->
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="section-title text-base md:text-lg font-medium text-white flex items-center gap-2">
+                                    <span class="bg-brand-dark w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center text-brand-gold text-xs md:text-sm border border-gray-800">1</span>
+                                    Serviços
+                                </h3>
+                                <span class="text-xs text-brand-gold">Múltipla escolha</span>
+                            </div>
+                            <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+                                <div class="col-span-full text-center text-gray-500 py-8">
+                                    <i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Carregando serviços...
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data e Horário -->
+                        <div class="space-y-4 pb-4 md:pb-12">
+                            <h3 class="section-title text-base md:text-lg font-medium text-white flex items-center gap-2">
+                                <span class="bg-brand-dark w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center text-brand-gold text-xs md:text-sm border border-gray-800">2</span>
+                                Data e Horário
+                            </h3>
+                            <div class="datetime-grid grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+                                <div class="bg-brand-dark/40 border border-gray-800 rounded-xl p-2 relative">
+                                    <label class="text-xs text-gray-500 absolute top-3 left-4">Data do agendamento</label>
+                                    <input type="date" id="date-picker" required
+                                        class="w-full bg-transparent text-white pt-6 pb-2 px-4 focus:outline-none focus:text-brand-gold transition-colors">
+                                </div>
+                                <div class="bg-brand-dark/40 border border-gray-800 rounded-xl p-2 relative">
+                                    <label class="text-xs text-gray-500 absolute top-3 left-4">Horário</label>
+                                    <select id="time-picker" required
+                                        class="w-full bg-transparent text-white pt-6 pb-2 px-4 focus:outline-none focus:text-brand-gold appearance-none transition-colors">
+                                        <option value="" disabled selected class="bg-brand-dark text-gray-500">Selecione a data primeiro...</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-4 flex items-center pt-4 pointer-events-none">
+                                        <i class="fa-solid fa-chevron-down text-gray-500 text-sm"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar resumo (visível em sm+) -->
+                    <div class="summary-sidebar lg:col-span-4 lg:sticky lg:top-8">
+                        <div class="glass-panel rounded-2xl p-5 md:p-6 backdrop-blur-xl border-t border-brand-gold/20 shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
+                            <h3 class="text-lg md:text-xl font-serif font-bold mb-5 text-white border-b border-gray-800 pb-4">Resumo</h3>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between items-start">
+                                    <div class="text-sm text-gray-400">Serviços</div>
+                                    <div id="summary-services" class="text-sm text-right font-medium text-gray-500 w-2/3 break-words">-</div>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <div class="text-sm text-gray-400">Data</div>
+                                    <div id="summary-date" class="text-sm font-medium text-gray-300">-</div>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <div class="text-sm text-gray-400">Horário</div>
+                                    <div id="summary-time" class="text-sm font-medium text-gray-300">-</div>
+                                </div>
+                            </div>
+                            <div class="border-t border-gray-800 pt-4 mb-5">
+                                <div class="flex justify-between items-center">
+                                    <div class="text-gray-300 font-medium">Total</div>
+                                    <div id="summary-total" class="text-2xl font-bold text-brand-gold">R$ 0,00</div>
+                                </div>
+                            </div>
+                            <button id="btn-confirm-schedule" type="submit"
+                                class="w-full bg-brand-gold hover:bg-brand-darkGold text-brand-darker font-bold text-base md:text-lg py-3 md:py-4 rounded-xl shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all transform hover:-translate-y-1">
+                                Confirmar Agendamento
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+
+                <!-- Barra fixa mobile -->
+                <div class="summary-mobile-bar hidden fixed bottom-0 left-0 right-0 z-50 bg-brand-dark/95 backdrop-blur-xl border-t border-brand-gold/20 px-4 py-3 items-center justify-between gap-3">
+                    <div class="flex flex-col">
+                        <span class="text-xs text-gray-400">Total</span>
+                        <span id="summary-total-mobile" class="text-xl font-bold text-brand-gold">R$ 0,00</span>
+                    </div>
+                    <button type="button"
+                        onclick="document.getElementById('form-schedule').requestSubmit()"
+                        class="bg-brand-gold hover:bg-brand-darkGold text-brand-darker font-bold py-3 px-6 rounded-xl shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all flex-shrink-0">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Meus Agendamentos -->
+            <div class="mt-12 md:mt-20">
+                <h3 class="text-xl md:text-2xl font-serif font-bold mb-5 text-white flex items-center gap-3">
+                    <i class="fa-solid fa-calendar-check text-brand-gold"></i>
+                    Meus Agendamentos
+                </h3>
+                <div id="user-appointments-list" class="appointments-grid grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 pb-24 md:pb-12">
+                    <div class="col-span-full py-12 text-center text-gray-500 italic bg-brand-dark/20 rounded-2xl border border-gray-800/50">
+                        <i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Carregando agendamentos...
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script src="../../assets/js/core/api.js"></script>
+    <script src="../../assets/js/core/toast.js"></script>
+    <script src="../../assets/js/core/auth.js"></script>
+    <script src="../../assets/js/pages/agendamento.js"></script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin — Plus | Gois Barber</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={theme:{extend:{colors:{brand:{dark:'#0f172a',darker:'#020617',gold:'#D4AF37',darkGold:'#AA8C2C',light:'#f8fafc'}},fontFamily:{sans:['Inter','sans-serif'],serif:['Playfair Display','serif']}}}}</script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../../assets/css/styles.css">
+    <style>
+        #sidebar{transition:transform .3s ease}
+        #sidebar-overlay{transition:opacity .3s ease}
+        .plan-badge-plus{background:rgba(212,175,55,.15);color:#D4AF37}
+        @media(max-width:767.98px){
+            .admin-table thead{display:none}
+            .admin-table tr{display:block;margin-bottom:1rem;background:rgba(15,23,42,.5);border:1px solid rgba(255,255,255,.06);border-radius:1rem;padding:.75rem 1rem}
+            .admin-table td{display:flex;justify-content:space-between;align-items:center;padding:.4rem 0;border:none;font-size:.85rem}
+            .admin-table td::before{content:attr(data-label);color:#6b7280;font-size:.75rem;font-weight:500;margin-right:.5rem;flex-shrink:0}
+        }
+    </style>
+</head>
+<body class="bg-brand-darker text-brand-light min-h-screen font-sans antialiased overflow-x-hidden">
+
+    <div class="fixed inset-0 z-0 opacity-20 pointer-events-none">
+        <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-gold rounded-full mix-blend-screen filter blur-[150px] opacity-20 transform translate-x-1/2 -translate-y-1/2"></div>
+        <div class="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-900 rounded-full mix-blend-screen filter blur-[150px] opacity-20 transform -translate-x-1/3 translate-y-1/3"></div>
+    </div>
+
+    <div id="sidebar-overlay" class="fixed inset-0 z-30 bg-black/60 opacity-0 pointer-events-none lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-brand-dark border-r border-gray-800 z-40 -translate-x-full lg:translate-x-0 flex flex-col">
+        <div class="p-5 border-b border-gray-800 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-brand-gold/10 border border-brand-gold/30 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-scissors text-brand-gold text-sm"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <h1 class="font-serif text-lg font-bold truncate">Admin Barber</h1>
+                <span id="sidebar-plan-badge" class="plan-badge-plus text-[10px] font-semibold px-2 py-0.5 rounded-full inline-block mt-0.5">
+                    <i class="fa-solid fa-crown mr-1 text-[9px]"></i>PREMIUM
+                </span>
+            </div>
+            <button id="btn-close-sidebar" class="text-gray-500 hover:text-white lg:hidden p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <nav class="p-3 space-y-1 flex-1 overflow-y-auto">
+            <button onclick="switchTab('agendamentos')" id="tab-agendamentos"
+                class="w-full flex items-center gap-3 p-3 rounded-lg bg-brand-gold/10 text-brand-gold border border-brand-gold/20 admin-tab-btn text-sm font-medium">
+                <i class="fa-solid fa-calendar-check w-4"></i> Agendamentos
+            </button>
+            <button onclick="switchTab('servicos')" id="tab-servicos"
+                class="w-full flex items-center gap-3 p-3 rounded-lg text-gray-400 hover:bg-gray-800 admin-tab-btn text-sm font-medium">
+                <i class="fa-solid fa-scissors w-4"></i> Serviços
+            </button>
+            <button onclick="switchTab('clientes')" id="tab-clientes"
+                class="w-full flex items-center gap-3 p-3 rounded-lg text-gray-400 hover:bg-gray-800 admin-tab-btn text-sm font-medium">
+                <i class="fa-solid fa-users w-4"></i> Clientes
+            </button>
+            <button onclick="switchTab('faturamento')" id="tab-faturamento"
+                class="w-full flex items-center gap-3 p-3 rounded-lg text-gray-400 hover:bg-gray-800 admin-tab-btn text-sm font-medium">
+                <i class="fa-solid fa-chart-line w-4"></i> Faturamento
+            </button>
+            <button onclick="switchTab('configuracoes')" id="tab-configuracoes"
+                class="w-full flex items-center gap-3 p-3 rounded-lg text-gray-400 hover:bg-gray-800 admin-tab-btn text-sm font-medium">
+                <i class="fa-solid fa-gear w-4"></i> Configurações
+            </button>
+        </nav>
+        <div class="p-3 border-t border-gray-800">
+            <div id="sidebar-user-name" class="text-xs text-gray-500 px-3 mb-2 truncate"></div>
+            <button data-logout="../auth/login.html"
+                class="w-full flex items-center gap-3 p-3 rounded-lg text-red-400 hover:bg-red-400/10 border border-transparent hover:border-red-400/20 text-sm">
+                <i class="fa-solid fa-arrow-right-from-bracket w-4"></i> Sair
+            </button>
+        </div>
+    </aside>
+
+    <div class="lg:hidden fixed top-0 left-0 right-0 z-20 bg-brand-dark/95 backdrop-blur-md border-b border-gray-800 px-4 py-3 flex items-center gap-3">
+        <button id="btn-open-sidebar" class="p-2 rounded-lg hover:bg-gray-800 text-gray-400 hover:text-white"><i class="fa-solid fa-bars"></i></button>
+        <i class="fa-solid fa-scissors text-brand-gold text-sm"></i>
+        <span class="font-serif font-bold">Admin Barber</span>
+        <span id="topbar-plan-badge" class="ml-auto plan-badge-plus text-[10px] font-semibold px-2 py-0.5 rounded-full">PLUS</span>
+    </div>
+
+    <main class="lg:ml-64 relative z-10 pt-16 lg:pt-0 p-4 md:p-6 lg:p-10 min-h-screen">
+
+        <!-- Agendamentos -->
+        <div id="section-agendamentos" class="admin-section">
+            <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                <div><h2 class="text-2xl font-serif font-bold">Agendamentos</h2><p class="text-gray-400 text-sm"><span id="current-date"></span></p></div>
+                <div class="glass-panel px-4 py-2 rounded-xl border border-gray-800 text-sm">Hoje: <span id="stat-appointments-today" class="font-bold text-white ml-1">0</span></div>
+            </header>
+            <div class="glass-panel rounded-2xl border border-gray-800/50 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="admin-table w-full text-left">
+                        <thead><tr class="text-gray-500 text-sm border-b border-gray-800/50">
+                            <th class="px-4 md:px-6 py-3 font-medium">Cliente</th>
+                            <th class="px-4 md:px-6 py-3 font-medium">Serviço</th>
+                            <th class="px-4 md:px-6 py-3 font-medium">Horário</th>
+                            <th class="px-4 md:px-6 py-3 font-medium">Status</th>
+                            <th class="px-4 md:px-6 py-3 font-medium text-right">Ações</th>
+                        </tr></thead>
+                        <tbody id="admin-appointments-list" class="divide-y divide-gray-800/30"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Serviços -->
+        <div id="section-servicos" class="admin-section hidden">
+            <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div><h2 class="text-2xl font-serif font-bold">Serviços</h2><p class="text-gray-400 text-sm">Ilimitado.</p></div>
+                <button onclick="openServiceModal()" class="self-start px-4 py-2.5 bg-brand-gold text-brand-darker font-bold rounded-xl hover:bg-brand-darkGold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Novo
+                </button>
+            </header>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="admin-services-grid"></div>
+        </div>
+
+        <!-- Clientes -->
+        <div id="section-clientes" class="admin-section hidden">
+            <header class="mb-6"><h2 class="text-2xl font-serif font-bold">Clientes</h2></header>
+            <div class="glass-panel rounded-2xl border border-gray-800/50 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="admin-table w-full text-left">
+                        <thead><tr class="text-gray-500 text-sm border-b border-gray-800/50">
+                            <th class="px-4 md:px-6 py-3 font-medium">ID</th>
+                            <th class="px-4 md:px-6 py-3 font-medium">Nome</th>
+                            <th class="px-4 md:px-6 py-3 font-medium">Email</th>
+                        </tr></thead>
+                        <tbody id="admin-customers-list" class="divide-y divide-gray-800/30"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Faturamento (exclusivo Premium) -->
+        <div id="section-faturamento" class="admin-section hidden">
+            <header class="mb-6">
+                <h2 class="text-2xl font-serif font-bold">Faturamento & Métricas</h2>
+                <p class="text-gray-400 text-sm">Visão completa do desempenho da sua barbearia.</p>
+            </header>
+
+            <!-- Stats cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 mb-8">
+                <div class="glass-panel p-4 md:p-5 rounded-2xl border border-gray-800/50">
+                    <div class="w-8 h-8 rounded-lg bg-brand-gold/10 text-brand-gold flex items-center justify-center mb-3"><i class="fa-solid fa-hand-holding-dollar text-sm"></i></div>
+                    <h3 class="text-gray-400 text-xs mb-1">Total Faturado</h3>
+                    <p id="stat-revenue" class="text-xl md:text-2xl font-bold text-white">R$ --</p>
+                </div>
+                <div class="glass-panel p-4 md:p-5 rounded-2xl border border-gray-800/50">
+                    <div class="w-8 h-8 rounded-lg bg-green-500/10 text-green-500 flex items-center justify-center mb-3"><i class="fa-solid fa-user-plus text-sm"></i></div>
+                    <h3 class="text-gray-400 text-xs mb-1">Novos (30 dias)</h3>
+                    <p id="stat-new-clients" class="text-xl md:text-2xl font-bold text-white">--</p>
+                </div>
+                <div class="glass-panel p-4 md:p-5 rounded-2xl border border-gray-800/50">
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center mb-3"><i class="fa-solid fa-chart-pie text-sm"></i></div>
+                    <h3 class="text-gray-400 text-xs mb-1">Taxa Conclusão</h3>
+                    <p id="stat-completion-rate" class="text-xl md:text-2xl font-bold text-white">--%</p>
+                </div>
+                <div class="glass-panel p-4 md:p-5 rounded-2xl border border-gray-800/50">
+                    <div class="w-8 h-8 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center mb-3"><i class="fa-solid fa-ban text-sm"></i></div>
+                    <h3 class="text-gray-400 text-xs mb-1">Cancelamentos</h3>
+                    <p id="stat-cancelados" class="text-xl md:text-2xl font-bold text-white">--</p>
+                </div>
+            </div>
+
+            <!-- Gráfico + Ranking -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="glass-panel rounded-2xl border border-gray-800/50 p-5">
+                    <h3 class="font-bold mb-4">Faturamento Mensal</h3>
+                    <div id="chart-faturamento-mensal" class="space-y-3"></div>
+                </div>
+                <div class="glass-panel rounded-2xl border border-gray-800/50 p-5">
+                    <h3 class="font-bold mb-4">Serviços Mais Solicitados</h3>
+                    <div id="ranking-servicos"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configurações -->
+        <div id="section-configuracoes" class="admin-section hidden">
+            <header class="mb-6"><h2 class="text-2xl font-serif font-bold">Configurações</h2></header>
+            <div class="glass-panel rounded-2xl p-5 md:p-8 max-w-2xl border border-gray-800/50">
+                <form id="form-admin-config" class="space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-2"><label class="text-sm text-gray-400">Nome da Barbearia</label><input type="text" id="config-nome" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm"></div>
+                        <div class="space-y-2"><label class="text-sm text-gray-400">Contato</label><input type="text" id="config-contato" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm"></div>
+                    </div>
+                    <div class="space-y-2"><label class="text-sm text-gray-400">Endereço</label><input type="text" id="config-endereco" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-2"><label class="text-sm text-gray-400">Abertura</label><input type="time" id="config-inicio" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none"></div>
+                        <div class="space-y-2"><label class="text-sm text-gray-400">Fechamento</label><input type="time" id="config-final" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none"></div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-2"><label class="text-sm text-gray-400">Início Intervalo</label><input type="time" id="config-intervalo-inicio" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none"></div>
+                        <div class="space-y-2"><label class="text-sm text-gray-400">Fim Intervalo</label><input type="time" id="config-intervalo-final" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none"></div>
+                    </div>
+                    <div class="space-y-2"><label class="text-sm text-gray-400">Duração slot (min)</label><input type="number" id="config-duracao" min="15" max="120" step="15" placeholder="60" class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm"></div>
+                    <button type="submit" class="w-full py-3 bg-brand-gold text-brand-darker font-bold rounded-xl hover:bg-brand-darkGold text-sm">Salvar Configurações</button>
+                </form>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="service-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 border border-gray-800/50">
+            <h3 id="modal-service-title" class="text-xl font-serif font-bold mb-5">Novo Serviço</h3>
+            <form id="form-service-modal" class="space-y-4">
+                <input type="hidden" id="service-id">
+                <div class="space-y-2"><label class="text-sm text-gray-400">Nome</label><input type="text" id="service-nome" required class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm"></div>
+                <div class="space-y-2"><label class="text-sm text-gray-400">Valor (R$)</label><input type="number" step="0.01" id="service-valor" required class="w-full px-4 py-3 rounded-lg bg-brand-dark border border-gray-700 text-white focus:border-brand-gold outline-none text-sm"></div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeServiceModal()" class="flex-1 py-3 rounded-xl border border-gray-700 text-gray-400 hover:bg-gray-800 font-semibold text-sm">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-brand-gold text-brand-darker hover:bg-brand-darkGold font-bold text-sm">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../../assets/js/core/api.js"></script>
+    <script src="../../assets/js/core/toast.js"></script>
+    <script src="../../assets/js/core/auth.js"></script>
+    <script src="../../assets/js/pages/admin.js"></script>
+</body>
+</html>
