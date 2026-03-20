@@ -1,168 +1,145 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gois Barber</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>tailwind.config={theme:{extend:{colors:{brand:{dark:'#0f172a',darker:'#020617',gold:'#D4AF37',darkGold:'#AA8C2C',light:'#f8fafc'}},fontFamily:{sans:['Inter','sans-serif'],serif:['Playfair Display','serif']}}}}</script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/styles.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Barbearia — Agendamento</title>
+
+    <!--
+        index.html — Ponto de entrada público da barbearia.
+
+        Uso:  index.html?barbearia=3
+        
+        Este arquivo:
+          1. Lê o parâmetro ?barbearia=ID da URL
+          2. Salva o ID no localStorage como 'barbearia_publica_id'
+          3. Redireciona para a tela correta:
+               • Cliente já logado  → pages/cliente/agendamento.html
+               • Caso contrário     → pages/auth/login.html?barbearia=ID
+
+        Todos os links gerados no painel admin apontam para cá,
+        garantindo que o contexto da barbearia seja preservado
+        em login, cadastro e agendamento.
+    -->
+
+    <style>
+        /* Tela de carregamento simples enquanto o JS redireciona */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            background: #0a0a0a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, sans-serif;
+        }
+        .loader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            color: #9ca3af;
+        }
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid #374151;
+            border-top-color: #d4a843;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loader p { font-size: 14px; letter-spacing: .02em; }
+        .error-box {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            color: #f87171;
+            text-align: center;
+            padding: 24px;
+            max-width: 320px;
+        }
+        .error-box p { font-size: 14px; color: #9ca3af; line-height: 1.5; }
+        .error-box a {
+            font-size: 13px;
+            color: #d4a843;
+            text-decoration: underline;
+        }
+    </style>
 </head>
-<body class="bg-brand-darker text-brand-light min-h-screen font-sans antialiased relative overflow-x-hidden">
+<body>
 
-    <div class="fixed inset-0 z-0 opacity-20 pointer-events-none">
-        <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-gold rounded-full mix-blend-screen filter blur-[150px] opacity-20 transform translate-x-1/2 -translate-y-1/2"></div>
-        <div class="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-900 rounded-full mix-blend-screen filter blur-[150px] opacity-20 transform -translate-x-1/3 translate-y-1/3"></div>
+    <div class="loader" id="loading">
+        <div class="spinner"></div>
+        <p>Carregando barbearia...</p>
     </div>
 
-    <!-- Estado: carregando -->
-    <div id="state-loading" class="relative z-10 min-h-screen flex items-center justify-center">
-        <div class="text-center">
-            <i class="fa-solid fa-circle-notch fa-spin text-brand-gold text-3xl mb-4"></i>
-            <p class="text-gray-400 text-sm">Carregando...</p>
-        </div>
+    <div class="error-box" id="error">
+        <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#f87171" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>
+        </svg>
+        <strong style="color:#f8fafc;font-size:15px">Link inválido</strong>
+        <p>Este link não está associado a nenhuma barbearia.<br>
+           Solicite um novo link ao seu barbeiro.</p>
+        <a href="pages/auth/login.html">Ir para o login</a>
     </div>
 
-    <!-- Estado: barbearia encontrada -->
-    <main id="state-found" class="hidden relative z-10 container mx-auto px-4 min-h-screen flex flex-col items-center justify-center py-12">
-
-        <div class="text-center mb-10 md:mb-12 animate-[fadeUpIn_0.8s_ease-out_forwards] px-2">
-            <div class="inline-flex items-center justify-center w-16 h-16 md:w-24 md:h-24 rounded-full bg-brand-dark border border-brand-gold/30 mb-6 md:mb-8 shadow-[0_0_40px_rgba(212,175,55,0.2)]">
-                <i class="fa-solid fa-scissors text-3xl md:text-5xl text-brand-gold"></i>
-            </div>
-            <h1 id="nome-barbearia" class="font-serif text-4xl sm:text-5xl md:text-6xl font-bold mb-3 text-white">Barbearia</h1>
-            <p class="text-base md:text-lg text-gray-400 font-light tracking-wide max-w-lg mx-auto mb-4">
-                A experiência premium definitiva. Estilo, conforto e exclusividade.
-            </p>
-            <!-- Info da barbearia -->
-            <div class="flex flex-wrap items-center justify-center gap-4 text-sm text-gray-500 mt-2">
-                <span id="info-endereco" class="hidden items-center gap-1.5">
-                    <i class="fa-solid fa-location-dot text-brand-gold/70 text-xs"></i>
-                    <span id="texto-endereco"></span>
-                </span>
-                <span id="info-contato" class="hidden items-center gap-1.5">
-                    <i class="fa-solid fa-phone text-brand-gold/70 text-xs"></i>
-                    <span id="texto-contato"></span>
-                </span>
-                <span id="info-horario" class="hidden items-center gap-1.5">
-                    <i class="fa-regular fa-clock text-brand-gold/70 text-xs"></i>
-                    <span id="texto-horario"></span>
-                </span>
-            </div>
-        </div>
-
-        <div class="index-buttons flex flex-col sm:flex-row gap-4 md:gap-6 w-full sm:w-auto animate-[fadeUpIn_1s_ease-out_forwards] px-4 sm:px-0">
-            <a id="btn-login" href="#"
-                class="px-6 md:px-8 py-4 bg-brand-gold text-brand-darker font-bold rounded-xl hover:bg-brand-darkGold shadow-[0_0_20px_rgba(212,175,55,0.3)] hover:shadow-[0_0_30px_rgba(212,175,55,0.5)] transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 w-full sm:w-64 text-sm md:text-base">
-                <i class="fa-regular fa-user"></i>
-                Entrar e agendar
-            </a>
-            <a id="btn-cadastro" href="#"
-                class="px-6 md:px-8 py-4 bg-brand-dark border border-brand-gold/50 text-brand-gold font-semibold rounded-xl hover:bg-brand-gold/10 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 w-full sm:w-64 text-sm md:text-base">
-                <i class="fa-regular fa-pen-to-square"></i>
-                Criar conta
-            </a>
-        </div>
-
-    </main>
-
-    <!-- Estado: barbearia não encontrada ou sem parâmetro -->
-    <div id="state-not-found" class="hidden relative z-10 min-h-screen flex items-center justify-center px-4">
-        <div class="text-center max-w-md">
-            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-brand-dark border border-gray-800 mb-6">
-                <i class="fa-solid fa-scissors text-3xl text-gray-600"></i>
-            </div>
-            <h1 class="font-serif text-3xl font-bold mb-3 text-white">Gois Barber</h1>
-            <p class="text-gray-500 mb-2">Plataforma de agendamento para barbearias.</p>
-            <p class="text-gray-600 text-sm">Acesse o link fornecido pela sua barbearia para agendar.</p>
-            <!-- Link para admin/master -->
-            <div class="mt-8 pt-6 border-t border-gray-800/50">
-                <a href="pages/auth/login.html" class="text-xs text-gray-600 hover:text-brand-gold transition-colors">
-                    <i class="fa-solid fa-lock mr-1"></i>Acesso administrativo
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <script src="assets/js/core/api.js"></script>
-    <script src="assets/js/core/toast.js"></script>
-    <script src="assets/js/core/auth.js"></script>
     <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-        const params      = new URLSearchParams(window.location.search);
-        const barbeariaId = params.get('b') || params.get('barbearia_id');
-        const slug        = params.get('slug');
+        const API = 'http://127.0.0.1:5000';
 
-        const show = id => {
-            ['state-loading','state-found','state-not-found'].forEach(s => {
-                document.getElementById(s).classList.add('hidden');
-            });
-            document.getElementById(id).classList.remove('hidden');
-        };
+        (async function () {
+            const params = new URLSearchParams(window.location.search);
+            const slug   = params.get('barbearia') || localStorage.getItem('barbearia_publica_slug');
 
-        // Se já está logado, redireciona para o painel correto
-        if (localStorage.getItem('token')) {
-            if (localStorage.getItem('is_master') === 'true') {
-                window.location.href = 'pages/master/painel_master.html'; return;
-            }
-            if (localStorage.getItem('is_admin') === 'true') {
-                const plano = localStorage.getItem('plano') || 'basic';
-                window.location.href = 'pages/admin/painel_' + plano + '.html'; return;
-            }
-            window.location.href = 'pages/cliente/agendamento.html'; return;
-        }
-
-        // Sem parâmetro — mostra tela genérica com link de admin
-        if (!barbeariaId && !slug) {
-            show('state-not-found');
-            return;
-        }
-
-        // Busca info da barbearia
-        try {
-            const qs   = barbeariaId ? `barbearia_id=${barbeariaId}` : `slug=${slug}`;
-            const info = await apiFetch(`/barbearia/info?${qs}`);
-
-            if (!info || !info.ativo) {
-                show('state-not-found');
+            if (!slug) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display   = 'flex';
                 return;
             }
 
-            // Salva barbearia no localStorage para o cadastro/login usar
-            localStorage.setItem('barbearia_publica_id',   info.id);
-            localStorage.setItem('barbearia_publica_nome', info.nome);
-            localStorage.setItem('barbearia_publica_slug', info.slug);
+            // Persiste o slug para que as páginas seguintes possam reler se necessário
+            localStorage.setItem('barbearia_publica_slug', slug);
 
-            // Atualiza título da página
-            document.title = info.nome + ' — Agendamento';
+            try {
+                // Resolve slug → id + nome via API pública
+                const res  = await fetch(`${API}/barbearia/info?slug=${encodeURIComponent(slug)}`);
+                const data = await res.json();
 
-            // Preenche UI
-            document.getElementById('nome-barbearia').textContent = info.nome;
+                if (!res.ok || !data.id) {
+                    throw new Error(data.erro || 'Barbearia não encontrada.');
+                }
 
-            if (info.endereco) {
-                document.getElementById('texto-endereco').textContent = info.endereco;
-                document.getElementById('info-endereco').classList.replace('hidden', 'flex');
+                if (!data.ativo) {
+                    throw new Error('Esta barbearia está inativa.');
+                }
+
+                // Salva o ID numérico no localStorage — usado por cadastro.js, agendamento.js etc.
+                localStorage.setItem('barbearia_publica_id', String(data.id));
+                localStorage.setItem('barbearia_publica_nome', data.nome || '');
+
+                // Redireciona para a tela correta
+                const token    = localStorage.getItem('token');
+                const isAdmin  = localStorage.getItem('is_admin')  === 'true';
+                const isMaster = localStorage.getItem('is_master') === 'true';
+
+                if (token && !isAdmin && !isMaster) {
+                    // Cliente já logado → agendamento direto
+                    window.location.replace('pages/cliente/agendamento.html');
+                } else {
+                    // Não logado → login com slug na URL (visual) e id no localStorage
+                    window.location.replace(`pages/auth/login.html?barbearia=${slug}`);
+                }
+
+            } catch (err) {
+                document.getElementById('loading').style.display   = 'none';
+                const errBox = document.getElementById('error');
+                errBox.querySelector('p').textContent = err.message || 'Link inválido.';
+                errBox.style.display = 'flex';
             }
-            if (info.contato) {
-                document.getElementById('texto-contato').textContent = info.contato;
-                document.getElementById('info-contato').classList.replace('hidden', 'flex');
-            }
-            if (info.horario_inicio && info.horario_final) {
-                document.getElementById('texto-horario').textContent = info.horario_inicio + ' – ' + info.horario_final;
-                document.getElementById('info-horario').classList.replace('hidden', 'flex');
-            }
-
-            // Botões com ID/slug da barbearia
-            document.getElementById('btn-login').href    = 'pages/auth/login.html?barbearia=' + info.id;
-            document.getElementById('btn-cadastro').href = 'pages/auth/cadastro.html?barbearia=' + info.id;
-
-            show('state-found');
-        } catch (err) {
-            show('state-not-found');
-        }
-    });
+        })();
     </script>
+
 </body>
 </html>

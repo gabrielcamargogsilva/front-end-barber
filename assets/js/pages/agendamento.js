@@ -123,8 +123,15 @@ async function _carregarHorarios(data) {
     const select = document.getElementById('time-picker');
     if (!select) return;
     select.innerHTML = `<option value="" disabled selected>Buscando horários...</option>`;
+
+    const barbeariaId = localStorage.getItem('barbearia_publica_id');
+    if (!barbeariaId) {
+        select.innerHTML = `<option value="" disabled selected>Barbearia não identificada</option>`;
+        return;
+    }
+
     try {
-        const res = await apiFetch(`/horarios-disponiveis?data=${data}`);
+        const res = await apiFetch(`/horarios-disponiveis?data=${data}&barbearia_id=${barbeariaId}`);
         const times = res.horarios_disponiveis;
         if (!times.length) {
             select.innerHTML = `<option value="" disabled selected>Sem horários disponíveis</option>`;

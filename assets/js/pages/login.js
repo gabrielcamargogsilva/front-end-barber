@@ -4,6 +4,21 @@
 const BASE = 'http://127.0.0.1:5000'; // URL fixa — não depende de api.js
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Lê o slug da URL (?barbearia=gois-barber) ou do localStorage
+    // O index.html já resolveu slug→id e salvou barbearia_publica_id no localStorage
+    const params = new URLSearchParams(window.location.search);
+    const slug   = params.get('barbearia') || localStorage.getItem('barbearia_publica_slug');
+
+    if (slug) {
+        localStorage.setItem('barbearia_publica_slug', slug);
+
+        // Atualiza o link "Criar conta" mantendo o slug visível na URL
+        const linkCadastro = document.getElementById('link-cadastro');
+        if (linkCadastro) {
+            linkCadastro.href = `cadastro.html?barbearia=${slug}`;
+        }
+    }
+
     if (localStorage.getItem('token')) {
         _redirecionarUsuarioLogado();
         return;

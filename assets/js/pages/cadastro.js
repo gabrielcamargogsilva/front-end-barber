@@ -6,15 +6,16 @@
 // Se não vier o parâmetro, tenta pegar do localStorage (salvo após visitar a página da barbearia).
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Lê barbearia_id da URL (?barbearia=1) ou do localStorage
-    const params       = new URLSearchParams(window.location.search);
-    const barbeariaId  = params.get('barbearia') || localStorage.getItem('barbearia_publica_id');
+    const params = new URLSearchParams(window.location.search);
+    const slug   = params.get('barbearia') || localStorage.getItem('barbearia_publica_slug');
 
-    if (barbeariaId) {
-        localStorage.setItem('barbearia_publica_id', barbeariaId);
-    }
+    // O index.html já resolveu slug → id. Usamos o id numérico para a API
+    // e o slug apenas para manter URLs legíveis e salvar contexto.
+    if (slug) localStorage.setItem('barbearia_publica_slug', slug);
 
-    // Mostra aviso se não tiver barbearia
+    const barbeariaId = localStorage.getItem('barbearia_publica_id');
+
+    // Mostra aviso se não tiver barbearia resolvida
     const aviso = document.getElementById('aviso-sem-barbearia');
     const form  = document.getElementById('form-register');
     if (!barbeariaId) {
@@ -57,8 +58,9 @@ async function handleRegister(e, barbeariaId) {
 
         if (res.ok) {
             showToast('Conta criada! Redirecionando para o login...');
+            const slug = localStorage.getItem('barbearia_publica_slug') || '';
             setTimeout(() => {
-                window.location.href = 'login.html?barbearia=' + barbeariaId;
+                window.location.href = 'login.html' + (slug ? `?barbearia=${slug}` : '');
             }, 1500);
         } else {
             showToast(data.erro || 'Erro ao criar conta.', 'error');
