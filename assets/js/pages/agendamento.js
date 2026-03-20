@@ -1,7 +1,5 @@
 // assets/js/pages/agendamento.js
-// Página: pages/cliente/agendamento.html
 
-// ─── Cache de serviços selecionados ──────────────────────────────────────────
 let selectedServices = [];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -14,68 +12,46 @@ document.addEventListener('DOMContentLoaded', () => {
     _initFormAgendamento();
 });
 
-// ─── UI helpers ───────────────────────────────────────────────────────────────
-
 function _renderNomeUsuario() {
     const el = document.querySelector('[data-user-name]');
     if (el) el.textContent = `Olá, ${getNome()}`;
 }
 
-// ─── Info da barbearia ────────────────────────────────────────────────────────
-
 async function _carregarInfoBarbearia() {
-    const barbeariaId = localStorage.getItem('barbearia_publica_id')
-                     || localStorage.getItem('barbearia_id');
+    const barbeariaId = localStorage.getItem('barbearia_publica_id');
     if (!barbeariaId) return;
-
     try {
         const info = await apiFetch(`/barbearia/info?barbearia_id=${barbeariaId}`);
-
-        // Nome da barbearia no header
         const nomeEl = document.getElementById('barbearia-nome');
         if (nomeEl && info.nome) nomeEl.textContent = info.nome;
-
-        // Endereço
         const endEl = document.getElementById('barbearia-endereco');
-        if (endEl) {
-            if (info.endereco) {
-                endEl.textContent = info.endereco;
-                endEl.parentElement?.classList.remove('hidden');
-            }
-        }
-
-        // Contato
+        if (endEl && info.endereco) { endEl.textContent = info.endereco; endEl.parentElement?.classList.remove('hidden'); }
         const contEl = document.getElementById('barbearia-contato');
-        if (contEl) {
-            if (info.contato) {
-                contEl.textContent = info.contato;
-                contEl.parentElement?.classList.remove('hidden');
-            }
-        }
-
-        // Horário
+        if (contEl && info.contato) { contEl.textContent = info.contato; contEl.parentElement?.classList.remove('hidden'); }
         const horEl = document.getElementById('barbearia-horario');
         if (horEl && info.horario_inicio && info.horario_final) {
             horEl.textContent = `${info.horario_inicio} – ${info.horario_final}`;
             horEl.parentElement?.classList.remove('hidden');
         }
-    } catch (err) {
-        console.warn('Info da barbearia não disponível:', err.message);
-    }
+    } catch (err) { console.warn('Info da barbearia não disponível:', err.message); }
 }
-
-// ─── Serviços ─────────────────────────────────────────────────────────────────
 
 async function _carregarServicos() {
     const grid = document.getElementById('services-grid');
     if (!grid) return;
+
+    const barbeariaId = localStorage.getItem('barbearia_publica_id');
+    if (!barbeariaId) {
+        grid.innerHTML = `<div class="col-span-full text-center text-gray-500 py-8 italic">Barbearia não identificada.</div>`;
+        return;
+    }
 
     grid.innerHTML = `<div class="col-span-full text-center text-gray-500 py-8">
         <i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Carregando serviços...
     </div>`;
 
     try {
-        const services = await apiFetch('/servicos');
+        const services = await apiFetch(`/servicos?barbearia_id=${barbeariaId}`);
         if (!services.length) {
             grid.innerHTML = `<div class="col-span-full text-center text-gray-500 py-8 italic">Nenhum serviço disponível no momento.</div>`;
             return;
@@ -95,7 +71,6 @@ async function _carregarServicos() {
                 </div>
             </div>
         `).join('');
-
         grid.querySelectorAll('.service-card').forEach(card => {
             card.addEventListener('click', () => _toggleServico(card));
         });
@@ -106,18 +81,11 @@ async function _carregarServicos() {
 
 function _toggleServico(card) {
     card.classList.toggle('selected');
-    const id    = parseInt(card.dataset.id);
-    const name  = card.dataset.name;
-    const price = parseFloat(card.dataset.price);
-    if (card.classList.contains('selected')) {
-        selectedServices.push({ id, name, price });
-    } else {
-        selectedServices = selectedServices.filter(s => s.id !== id);
-    }
+    const id = parseInt(card.dataset.id), name = card.dataset.name, price = parseFloat(card.dataset.price);
+    if (card.classList.contains('selected')) { selectedServices.push({ id, name, price }); }
+    else { selectedServices = selectedServices.filter(s => s.id !== id); }
     _updateSummary();
 }
-
-// ─── Horários disponíveis ─────────────────────────────────────────────────────
 
 async function _carregarHorarios(data) {
     const select = document.getElementById('time-picker');
@@ -131,7 +99,7 @@ async function _carregarHorarios(data) {
     }
 
     try {
-        const res = await apiFetch(`/horarios-disponiveis?data=${data}&barbearia_id=${barbeariaId}`);
+        const res   = await apiFetch(`/horarios-disponiveis?data=${data}&barbearia_id=${barbeariaId}`);
         const times = res.horarios_disponiveis;
         if (!times.length) {
             select.innerHTML = `<option value="" disabled selected>Sem horários disponíveis</option>`;
@@ -144,34 +112,25 @@ async function _carregarHorarios(data) {
     }
 }
 
-// ─── Resumo ───────────────────────────────────────────────────────────────────
-
 function _updateSummary() {
     const total   = selectedServices.reduce((acc, s) => acc + s.price, 0);
     const dateVal = document.getElementById('date-picker')?.value;
     const timeVal = document.getElementById('time-picker')?.value;
     const el = id => document.getElementById(id);
-
-    if (el('summary-total'))    el('summary-total').textContent    = `R$ ${total.toFixed(2).replace('.', ',')}`;
+    if (el('summary-total'))        el('summary-total').textContent        = `R$ ${total.toFixed(2).replace('.', ',')}`;
     if (el('summary-total-mobile')) el('summary-total-mobile').textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
-    if (el('summary-services')) el('summary-services').textContent = selectedServices.length ? selectedServices.map(s => s.name).join(', ') : '-';
-    if (el('summary-date'))     el('summary-date').textContent     = dateVal ? dateVal.split('-').reverse().join('/') : '-';
-    if (el('summary-time'))     el('summary-time').textContent     = timeVal || '-';
+    if (el('summary-services'))     el('summary-services').textContent     = selectedServices.length ? selectedServices.map(s => s.name).join(', ') : '-';
+    if (el('summary-date'))         el('summary-date').textContent         = dateVal ? dateVal.split('-').reverse().join('/') : '-';
+    if (el('summary-time'))         el('summary-time').textContent         = timeVal || '-';
 }
-
-// ─── Form de agendamento ──────────────────────────────────────────────────────
 
 function _initFormAgendamento() {
     const dateInput = document.getElementById('date-picker');
     const timeInput = document.getElementById('time-picker');
     const form      = document.getElementById('form-schedule');
-
     if (dateInput) {
         dateInput.setAttribute('min', new Date().toISOString().split('T')[0]);
-        dateInput.addEventListener('change', () => {
-            if (dateInput.value) _carregarHorarios(dateInput.value);
-            _updateSummary();
-        });
+        dateInput.addEventListener('change', () => { if (dateInput.value) _carregarHorarios(dateInput.value); _updateSummary(); });
     }
     if (timeInput) timeInput.addEventListener('change', _updateSummary);
     if (form)      form.addEventListener('submit', handleAgendamentoSubmit);
@@ -206,16 +165,12 @@ async function handleAgendamentoSubmit(e) {
     }
 }
 
-// ─── Meus agendamentos ────────────────────────────────────────────────────────
-
 async function _carregarMeusAgendamentos() {
     const list = document.getElementById('user-appointments-list');
     if (!list) return;
-
     list.innerHTML = `<div class="col-span-full py-10 text-center text-gray-500">
         <i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Carregando...
     </div>`;
-
     try {
         const agendamentos = await apiFetch('/meus-agendamentos');
         if (!agendamentos.length) {
@@ -225,10 +180,8 @@ async function _carregarMeusAgendamentos() {
             return;
         }
         const statusColors = {
-            pendente:    'text-brand-gold bg-brand-gold/10',
-            confirmado:  'text-blue-400 bg-blue-400/10',
-            cancelado:   'text-red-500 bg-red-500/10',
-            'concluído': 'text-green-500 bg-green-500/10'
+            pendente: 'text-brand-gold bg-brand-gold/10', confirmado: 'text-blue-400 bg-blue-400/10',
+            cancelado: 'text-red-500 bg-red-500/10', 'concluído': 'text-green-500 bg-green-500/10'
         };
         list.innerHTML = agendamentos.map(a => `
             <div class="glass-panel p-4 md:p-6 rounded-2xl border border-gray-800/50 flex justify-between items-center group">
@@ -258,7 +211,5 @@ async function cancelarMeuAgendamento(id) {
         await apiFetch(`/cancelar-agendamento/${id}`, { method: 'PATCH' });
         showToast('Agendamento cancelado.');
         _carregarMeusAgendamentos();
-    } catch (err) {
-        showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
 }

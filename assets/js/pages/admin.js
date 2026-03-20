@@ -1,6 +1,5 @@
 // assets/js/pages/admin.js
-// Usado por: painel_free.html, painel_basic.html, painel_premium.html
-// Cada painel inclui este script + ativa apenas as seções do seu plano
+// Usado por: painel_basic.html, painel_premium.html, painel_plus.html
 
 const CACHE_CLIENTES_KEY = 'cache_admin_clientes';
 const CACHE_TOTAL_KEY    = 'cache_admin_clientes_total';
@@ -12,10 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
     _renderInfoSidebar();
     _initDataAtual();
 
-    // Carrega dashboard inicial
     _carregarAgendamentos();
 
-    // Forms
     document.getElementById('form-admin-config')?.addEventListener('submit', handleConfigSubmit);
     document.getElementById('form-service-modal')?.addEventListener('submit', handleServiceSubmit);
 });
@@ -45,7 +42,7 @@ function closeSidebar() {
 
 function _renderInfoSidebar() {
     const plano = getPlano();
-    const nomes   = { free: 'FREE', basic: 'BASIC', premium: 'PREMIUM' };
+    const nomes   = { free: 'FREE', basic: 'BASIC', premium: 'PREMIUM', plus: 'PLUS' };
     const classes = { free: 'plan-badge-free', basic: 'plan-badge-basic', premium: 'plan-badge-premium' };
 
     ['sidebar-plan-badge', 'topbar-plan-badge'].forEach(id => {
@@ -58,7 +55,6 @@ function _renderInfoSidebar() {
     const nameEl = document.getElementById('sidebar-user-name');
     if (nameEl) nameEl.textContent = getNome();
 
-    // Mostra CTA de upgrade em planos menores
     const cta = document.getElementById('sidebar-upgrade-cta');
     if (cta && !isPremium()) cta.classList.remove('hidden');
 }
@@ -104,11 +100,9 @@ async function _carregarAgendamentos() {
     try {
         const agendamentos = await apiFetch('/admin/agendamentos');
 
-        // Badge de plano free (só hoje)
         const badge = document.getElementById('historico-badge');
         if (badge && getPlano() === 'free') badge.classList.remove('hidden');
 
-        // Stat básico: agendamentos hoje
         const hoje  = new Date().toLocaleDateString('pt-BR').split('/').join('-');
         const count = agendamentos.filter(a => a.data_hora.includes(hoje)).length;
         const statEl = document.getElementById('stat-appointments-today');
@@ -141,8 +135,8 @@ async function _carregarAgendamentos() {
                 </td>
                 <td class="px-4 md:px-6 py-3 md:py-4 text-right" data-label="Ações">
                     <div class="flex justify-end gap-2">
-                        ${a.status !== 'confirmado' && a.status !== 'cancelado' ? `
-                            <button onclick="adminConfirmarAgendamento(${a.id})" class="p-2 rounded-lg bg-green-500/10 text-green-500 hover:bg-green-500/20" title="Confirmar">
+                        ${a.status !== 'concluído' && a.status !== 'cancelado' ? `
+                            <button onclick="adminConcluirAgendamento(${a.id})" class="p-2 rounded-lg bg-green-500/10 text-green-500 hover:bg-green-500/20" title="Concluir">
                                 <i class="fa-solid fa-check text-xs"></i>
                             </button>
                             <button onclick="adminCancelarAgendamento(${a.id})" class="p-2 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20" title="Cancelar">
@@ -157,10 +151,10 @@ async function _carregarAgendamentos() {
     }
 }
 
-async function adminConfirmarAgendamento(id) {
+async function adminConcluirAgendamento(id) {
     try {
-        await apiFetch('/admin/mudar-status', { method: 'PATCH', body: JSON.stringify({ agendamento_id: id, status: 'confirmado' }) });
-        showToast('Agendamento confirmado!');
+        await apiFetch('/admin/mudar-status', { method: 'PATCH', body: JSON.stringify({ agendamento_id: id, status: 'concluído' }) });
+        showToast('Agendamento concluído!');
         _carregarAgendamentos();
     } catch (err) { showToast(err.message, 'error'); }
 }
@@ -181,7 +175,8 @@ async function _carregarServicos() {
     if (!grid) return;
     grid.innerHTML = `<div class="col-span-full py-10 text-center text-gray-500"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Carregando...</div>`;
     try {
-        const services = await apiFetch('/servicos');
+        // Rota autenticada — filtra automaticamente pela barbearia do JWT
+        const services = await apiFetch('/admin/servicos');
         if (!services.length) {
             grid.innerHTML = `<div class="col-span-full py-10 text-center text-gray-500 italic">Nenhum serviço cadastrado.</div>`;
             return;
@@ -245,7 +240,7 @@ async function deleteService(id) {
     } catch (err) { showToast(err.message, 'error'); }
 }
 
-// ─── Clientes — cache inteligente ─────────────────────────────────────────────
+// ─── Clientes ─────────────────────────────────────────────────────────────────
 
 async function carregarClientes() {
     const list = document.getElementById('admin-customers-list');
@@ -291,7 +286,7 @@ function _renderClientes(lista) {
     `).join('');
 }
 
-// ─── Faturamento (premium) ────────────────────────────────────────────────────
+// ─── Faturamento / Métricas (premium) ────────────────────────────────────────
 
 async function _carregarFaturamento() {
     try {
@@ -303,20 +298,14 @@ async function _carregarFaturamento() {
         ]);
 
         const el = id => document.getElementById(id);
+        if (el('stat-revenue'))        el('stat-revenue').textContent        = `R$ ${fat.total_faturado.toFixed(2).replace('.', ',')}`;
+        if (el('stat-new-clients'))     el('stat-new-clients').textContent     = cli.novos_ultimos_30_dias;
+        if (el('stat-total-clients'))   el('stat-total-clients').textContent   = cli.total_clientes;
+        if (el('stat-completion-rate')) el('stat-completion-rate').textContent = `${met.taxa_conclusao}%`;
+        if (el('stat-cancelados'))      el('stat-cancelados').textContent      = met.cancelados;
 
-        // Cards de stats
-        if (el('stat-revenue'))         el('stat-revenue').textContent         = `R$ ${fat.total_faturado.toFixed(2).replace('.', ',')}`;
-        if (el('stat-new-clients'))      el('stat-new-clients').textContent      = cli.novos_ultimos_30_dias;
-        if (el('stat-total-clients'))    el('stat-total-clients').textContent    = cli.total_clientes;
-        if (el('stat-completion-rate'))  el('stat-completion-rate').textContent  = `${met.taxa_conclusao}%`;
-        if (el('stat-cancelados'))       el('stat-cancelados').textContent       = met.cancelados;
-
-        // Gráfico simples de faturamento mensal
         _renderFaturamentoMensal(fat.faturamento_mensal);
-
-        // Ranking de serviços
         _renderRankingServicos(srv.ranking_servicos);
-
     } catch (err) {
         showToast('Erro ao carregar métricas: ' + err.message, 'error');
     }
@@ -325,7 +314,6 @@ async function _carregarFaturamento() {
 function _renderFaturamentoMensal(dados) {
     const container = document.getElementById('chart-faturamento-mensal');
     if (!container || !dados?.length) return;
-
     const max = Math.max(...dados.map(d => d.total), 1);
     container.innerHTML = dados.map(d => {
         const pct = Math.round((d.total / max) * 100);
@@ -337,8 +325,7 @@ function _renderFaturamentoMensal(dados) {
                     <div class="h-full bg-brand-gold rounded-full transition-all" style="width:${pct}%"></div>
                 </div>
                 <div class="text-xs text-gray-300 w-20 flex-shrink-0">R$ ${d.total.toFixed(0)}</div>
-            </div>
-        `;
+            </div>`;
     }).join('');
 }
 
@@ -356,40 +343,15 @@ function _renderRankingServicos(ranking) {
     `).join('');
 }
 
-// ─── Métricas (premium) ───────────────────────────────────────────────────────
-
 async function _carregarMetricas() {
-    // Métricas são carregadas junto com faturamento
-    // Esta função é um alias para manter consistência nas tabs
     await _carregarFaturamento();
 }
 
 // ─── Configurações ────────────────────────────────────────────────────────────
 
-/**
- * Gera o link público da barbearia a partir do barbearia_id salvo no localStorage.
- * O link aponta para o index.html com ?barbearia=ID — a partir daí o cliente
- * navega por login, cadastro e agendamento mantendo sempre o contexto da barbearia.
- *
- * Estrutura de URLs geradas:
- *   index.html?barbearia=3
- *   pages/auth/login.html?barbearia=3
- *   pages/auth/cadastro.html?barbearia=3
- *   pages/cliente/agendamento.html  (barbearia_id lido do localStorage)
- */
 function _gerarLinkBarbearia(slug) {
     if (!slug) return null;
-
-    // Base URL do projeto. Troque pelo domínio real quando for para produção.
-    // Estrutura esperada:
-    //   localhost:5500/
-    //   ├── index.html
-    //   └── pages/
-    //       ├── auth/login.html
-    //       ├── auth/cadastro.html
-    //       └── cliente/agendamento.html
     const BASE_URL = 'http://localhost:5500';
-
     return `${BASE_URL}/index.html?barbearia=${slug}`;
 }
 
@@ -397,49 +359,36 @@ async function _carregarConfig() {
     try {
         const config = await apiFetch('/admin/configuracao');
         const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
-        set('config-nome',              config.nome_barbearia);
-        set('config-contato',           config.contato);
-        set('config-endereco',          config.endereco);
-        set('config-inicio',            config.horario_inicio);
-        set('config-final',             config.horario_final);
-        set('config-intervalo-inicio',  config.inicio_intervalo);
-        set('config-intervalo-final',   config.final_intervalo);
-        set('config-duracao',           config.duracao_minutos || 60);
+        set('config-nome',             config.nome_barbearia);
+        const contatoEl = document.getElementById('config-contato');
+        if (contatoEl) {
+            contatoEl.value = config.telefone || '';
+            applyPhoneMask(contatoEl);
+        }
+        set('config-endereco',         config.endereco);
+        set('config-inicio',           config.horario_inicio);
+        set('config-final',            config.horario_final);
+        set('config-intervalo-inicio', config.inicio_intervalo);
+        set('config-intervalo-final',  config.final_intervalo);
+        set('config-duracao',          config.duracao_minutos || 60);
 
-        // Renderiza o card com o link da barbearia usando o slug
         _renderUrlCard(_gerarLinkBarbearia(config.slug));
     } catch (err) { showToast('Erro ao carregar configurações.', 'error'); }
 }
 
-/**
- * Injeta (ou atualiza) o card de link público da barbearia na seção de configurações.
- * Se já existir #config-url-card no HTML, apenas atualiza o valor.
- * Caso contrário, cria e insere dinamicamente antes do botão de submit.
- *
- * O card exibe links para:
- *   • Index da barbearia   → index.html?barbearia=ID
- *   • Login                → pages/auth/login.html?barbearia=ID
- *   • Cadastro             → pages/auth/cadastro.html?barbearia=ID
- */
 function _renderUrlCard(linkBase) {
-    // Se o card já existe, apenas atualiza
     const existing = document.getElementById('config-url-card');
-    if (existing) {
-        _atualizarUrlCard(linkBase);
-        return;
-    }
+    if (existing) { _atualizarUrlCard(linkBase); return; }
 
     const form = document.getElementById('form-admin-config');
     if (!form) return;
 
-    // Deriva os links específicos a partir do link base (index.html?barbearia=ID)
     const { linkIndex, linkLogin, linkCadastro } = _derivarLinks(linkBase);
 
     const card = document.createElement('div');
     card.id        = 'config-url-card';
     card.className = 'mt-6 rounded-2xl border border-gray-800 bg-brand-dark/40 p-5 space-y-4';
     card.innerHTML = `
-        <!-- Cabeçalho -->
         <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-brand-gold/10 flex items-center justify-center flex-shrink-0">
                 <i class="fa-solid fa-link text-brand-gold text-sm"></i>
@@ -449,59 +398,9 @@ function _renderUrlCard(linkBase) {
                 <p class="text-xs text-gray-500 mt-0.5">Compartilhe com seus clientes</p>
             </div>
         </div>
-
-        <!-- Link principal (index) -->
-        <div>
-            <label class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1.5 block">
-                <i class="fa-solid fa-house mr-1"></i>Link principal
-            </label>
-            <div class="flex items-center gap-2 bg-gray-900/60 border border-gray-700 rounded-xl px-3 py-2.5">
-                <i class="fa-solid fa-globe text-gray-500 text-xs flex-shrink-0"></i>
-                <input id="url-index" type="url" readonly value="${linkIndex || ''}"
-                    class="flex-1 bg-transparent text-sm text-gray-300 outline-none truncate select-all cursor-default"
-                    placeholder="Indisponível"/>
-                <button type="button" onclick="_copiarUrl('url-index')"
-                    class="text-gray-500 hover:text-brand-gold transition-colors flex-shrink-0 ml-1" title="Copiar">
-                    <i class="fa-regular fa-copy text-xs"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Link de login -->
-        <div>
-            <label class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1.5 block">
-                <i class="fa-solid fa-right-to-bracket mr-1"></i>Link de login
-            </label>
-            <div class="flex items-center gap-2 bg-gray-900/60 border border-gray-700 rounded-xl px-3 py-2.5">
-                <i class="fa-solid fa-key text-gray-500 text-xs flex-shrink-0"></i>
-                <input id="url-login" type="url" readonly value="${linkLogin || ''}"
-                    class="flex-1 bg-transparent text-sm text-gray-300 outline-none truncate select-all cursor-default"
-                    placeholder="Indisponível"/>
-                <button type="button" onclick="_copiarUrl('url-login')"
-                    class="text-gray-500 hover:text-brand-gold transition-colors flex-shrink-0 ml-1" title="Copiar">
-                    <i class="fa-regular fa-copy text-xs"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Link de cadastro -->
-        <div>
-            <label class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1.5 block">
-                <i class="fa-solid fa-user-plus mr-1"></i>Link de cadastro
-            </label>
-            <div class="flex items-center gap-2 bg-gray-900/60 border border-gray-700 rounded-xl px-3 py-2.5">
-                <i class="fa-solid fa-user text-gray-500 text-xs flex-shrink-0"></i>
-                <input id="url-cadastro" type="url" readonly value="${linkCadastro || ''}"
-                    class="flex-1 bg-transparent text-sm text-gray-300 outline-none truncate select-all cursor-default"
-                    placeholder="Indisponível"/>
-                <button type="button" onclick="_copiarUrl('url-cadastro')"
-                    class="text-gray-500 hover:text-brand-gold transition-colors flex-shrink-0 ml-1" title="Copiar">
-                    <i class="fa-regular fa-copy text-xs"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Ações globais -->
+        ${_urlField('url-index',   'fa-house',             'Link principal', linkIndex)}
+        ${_urlField('url-login',   'fa-right-to-bracket',  'Link de login',  linkLogin)}
+        ${_urlField('url-cadastro','fa-user-plus',         'Link de cadastro', linkCadastro)}
         <div class="flex flex-wrap gap-2 pt-1">
             <button type="button" onclick="_copiarUrl('url-index')"
                 class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/20 transition-colors">
@@ -515,13 +414,11 @@ function _renderUrlCard(linkBase) {
                 class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition-colors ${linkIndex ? '' : 'pointer-events-none opacity-40'}">
                 <i class="fa-solid fa-share-nodes"></i> Compartilhar
             </button>
-        </div>
-    `;
+        </div>`;
 
     const submitBtn = form.querySelector('button[type="submit"]');
     submitBtn ? form.insertBefore(card, submitBtn) : form.appendChild(card);
 
-    // Bind do botão compartilhar
     document.getElementById('btn-compartilhar-link')?.addEventListener('click', () => {
         const url = document.getElementById('url-index')?.value;
         if (!url) return;
@@ -529,55 +426,61 @@ function _renderUrlCard(linkBase) {
             navigator.share({ title: 'Agende seu horário', url }).catch(() => {});
         } else {
             _copiarUrl('url-index');
-            showToast('Link copiado! (compartilhamento não suportado neste navegador)', 'info');
+            showToast('Link copiado!', 'info');
         }
     });
 }
 
-/** Atualiza os valores dos inputs quando o card já está renderizado. */
+function _urlField(id, icon, label, value) {
+    return `
+        <div>
+            <label class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1.5 block">
+                <i class="fa-solid ${icon} mr-1"></i>${label}
+            </label>
+            <div class="flex items-center gap-2 bg-gray-900/60 border border-gray-700 rounded-xl px-3 py-2.5">
+                <i class="fa-solid fa-globe text-gray-500 text-xs flex-shrink-0"></i>
+                <input id="${id}" type="url" readonly value="${value || ''}"
+                    class="flex-1 bg-transparent text-sm text-gray-300 outline-none truncate select-all cursor-default"
+                    placeholder="Indisponível"/>
+                <button type="button" onclick="_copiarUrl('${id}')"
+                    class="text-gray-500 hover:text-brand-gold transition-colors flex-shrink-0 ml-1" title="Copiar">
+                    <i class="fa-regular fa-copy text-xs"></i>
+                </button>
+            </div>
+        </div>`;
+}
+
 function _atualizarUrlCard(linkBase) {
     const { linkIndex, linkLogin, linkCadastro } = _derivarLinks(linkBase);
     const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
-    set('url-index',   linkIndex);
-    set('url-login',   linkLogin);
+    set('url-index',    linkIndex);
+    set('url-login',    linkLogin);
     set('url-cadastro', linkCadastro);
     const abrirBtn = document.getElementById('btn-abrir-barbearia');
     if (abrirBtn && linkIndex) abrirBtn.href = linkIndex;
 }
 
-/**
- * A partir do link base (index.html?barbearia=ID), deriva os links específicos
- * para login e cadastro, respeitando o caminho relativo do projeto.
- */
 function _derivarLinks(linkBase) {
     if (!linkBase) return { linkIndex: null, linkLogin: null, linkCadastro: null };
-
-    // linkBase ex: https://origin/projeto/index.html?barbearia=3
-    const url          = new URL(linkBase);
-    const barbeariaId  = url.searchParams.get('barbearia');
-    const raizPath     = url.pathname.replace(/\/index\.html$/, ''); // /projeto
-
-    const linkIndex    = linkBase;
-    const linkLogin    = `${url.origin}${raizPath}/pages/auth/login.html?barbearia=${barbeariaId}`;
-    const linkCadastro = `${url.origin}${raizPath}/pages/auth/cadastro.html?barbearia=${barbeariaId}`;
-
-    return { linkIndex, linkLogin, linkCadastro };
+    const url         = new URL(linkBase);
+    const slug        = url.searchParams.get('barbearia');
+    const raizPath    = url.pathname.replace(/\/index\.html$/, '');
+    return {
+        linkIndex:    linkBase,
+        linkLogin:    `${url.origin}${raizPath}/pages/auth/login.html?barbearia=${slug}`,
+        linkCadastro: `${url.origin}${raizPath}/pages/auth/cadastro.html?barbearia=${slug}`,
+    };
 }
 
-/** Copia o valor de um input pelo ID e exibe toast de confirmação. */
 async function _copiarUrl(inputId) {
     const val = document.getElementById(inputId)?.value;
     if (!val) { showToast('Nenhuma URL disponível.', 'error'); return; }
     try {
         await navigator.clipboard.writeText(val);
     } catch {
-        // Fallback para navegadores sem suporte a clipboard API
         const tmp = document.createElement('input');
-        tmp.value = val;
-        document.body.appendChild(tmp);
-        tmp.select();
-        document.execCommand('copy');
-        tmp.remove();
+        tmp.value = val; document.body.appendChild(tmp); tmp.select();
+        document.execCommand('copy'); tmp.remove();
     }
     showToast('Link copiado!');
 }
@@ -602,6 +505,7 @@ async function handleConfigSubmit(e) {
     try {
         await apiFetch('/admin/configuracao', { method: 'PUT', body: JSON.stringify(dados) });
         showToast('Configurações atualizadas!');
+        await _carregarConfig();
     } catch (err) {
         showToast(err.message, 'error');
     } finally {

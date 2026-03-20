@@ -4,91 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Barbearia — Agendamento</title>
-
-    <!--
-        index.html — Ponto de entrada público da barbearia.
-
-        Uso:  index.html?barbearia=3
-        
-        Este arquivo:
-          1. Lê o parâmetro ?barbearia=ID da URL
-          2. Salva o ID no localStorage como 'barbearia_publica_id'
-          3. Redireciona para a tela correta:
-               • Cliente já logado  → pages/cliente/agendamento.html
-               • Caso contrário     → pages/auth/login.html?barbearia=ID
-
-        Todos os links gerados no painel admin apontam para cá,
-        garantindo que o contexto da barbearia seja preservado
-        em login, cadastro e agendamento.
-    -->
-
     <style>
-        /* Tela de carregamento simples enquanto o JS redireciona */
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            min-height: 100vh;
-            background: #0a0a0a;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: system-ui, sans-serif;
-        }
-        .loader {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 16px;
-            color: #9ca3af;
-        }
-        .spinner {
-            width: 36px;
-            height: 36px;
-            border: 3px solid #374151;
-            border-top-color: #d4a843;
-            border-radius: 50%;
-            animation: spin .7s linear infinite;
-        }
+        body { min-height: 100vh; background: #0a0a0a; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; }
+        .loader { display: flex; flex-direction: column; align-items: center; gap: 16px; color: #9ca3af; }
+        .spinner { width: 36px; height: 36px; border: 3px solid #374151; border-top-color: #d4a843; border-radius: 50%; animation: spin .7s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .loader p { font-size: 14px; letter-spacing: .02em; }
-        .error-box {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-            color: #f87171;
-            text-align: center;
-            padding: 24px;
-            max-width: 320px;
-        }
+        .error-box { display: none; flex-direction: column; align-items: center; gap: 12px; color: #f87171; text-align: center; padding: 24px; max-width: 320px; }
         .error-box p { font-size: 14px; color: #9ca3af; line-height: 1.5; }
-        .error-box a {
-            font-size: 13px;
-            color: #d4a843;
-            text-decoration: underline;
-        }
+        .error-box a { font-size: 13px; color: #d4a843; text-decoration: underline; }
     </style>
 </head>
 <body>
-
     <div class="loader" id="loading">
         <div class="spinner"></div>
         <p>Carregando barbearia...</p>
     </div>
-
     <div class="error-box" id="error">
         <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#f87171" stroke-width="1.5">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>
         </svg>
         <strong style="color:#f8fafc;font-size:15px">Link inválido</strong>
-        <p>Este link não está associado a nenhuma barbearia.<br>
-           Solicite um novo link ao seu barbeiro.</p>
+        <p id="error-msg">Este link não está associado a nenhuma barbearia.<br>Solicite um novo link ao seu barbeiro.</p>
         <a href="pages/auth/login.html">Ir para o login</a>
     </div>
-
     <script>
         const API = 'http://127.0.0.1:5000';
-
         (async function () {
             const params = new URLSearchParams(window.location.search);
             const slug   = params.get('barbearia') || localStorage.getItem('barbearia_publica_slug');
@@ -99,47 +41,33 @@
                 return;
             }
 
-            // Persiste o slug para que as páginas seguintes possam reler se necessário
             localStorage.setItem('barbearia_publica_slug', slug);
 
             try {
-                // Resolve slug → id + nome via API pública
                 const res  = await fetch(`${API}/barbearia/info?slug=${encodeURIComponent(slug)}`);
                 const data = await res.json();
 
-                if (!res.ok || !data.id) {
-                    throw new Error(data.erro || 'Barbearia não encontrada.');
-                }
+                if (!res.ok || !data.id) throw new Error(data.erro || 'Barbearia não encontrada.');
+                if (!data.ativo)         throw new Error('Esta barbearia está inativa.');
 
-                if (!data.ativo) {
-                    throw new Error('Esta barbearia está inativa.');
-                }
+                localStorage.setItem('barbearia_publica_id',   String(data.id));
+                localStorage.setItem('barbearia_publica_nome',  data.nome || '');
 
-                // Salva o ID numérico no localStorage — usado por cadastro.js, agendamento.js etc.
-                localStorage.setItem('barbearia_publica_id', String(data.id));
-                localStorage.setItem('barbearia_publica_nome', data.nome || '');
-
-                // Redireciona para a tela correta
                 const token    = localStorage.getItem('token');
                 const isAdmin  = localStorage.getItem('is_admin')  === 'true';
                 const isMaster = localStorage.getItem('is_master') === 'true';
 
                 if (token && !isAdmin && !isMaster) {
-                    // Cliente já logado → agendamento direto
                     window.location.replace('pages/cliente/agendamento.html');
                 } else {
-                    // Não logado → login com slug na URL (visual) e id no localStorage
                     window.location.replace(`pages/auth/login.html?barbearia=${slug}`);
                 }
-
             } catch (err) {
-                document.getElementById('loading').style.display   = 'none';
-                const errBox = document.getElementById('error');
-                errBox.querySelector('p').textContent = err.message || 'Link inválido.';
-                errBox.style.display = 'flex';
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error-msg').textContent = err.message;
+                document.getElementById('error').style.display   = 'flex';
             }
         })();
     </script>
-
 </body>
 </html>
